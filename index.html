@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Game 3D Đơn Giản</title>
+    <style>
+        body { margin: 0; overflow: hidden; } /* Loại bỏ viền trắng và thanh cuộn */
+        canvas { display: block; } /* Đảm bảo canvas hiển thị đúng */
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- 1. THIẾT LẬP CƠ BẢN (Sân khấu, Camera, Người vẽ) ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); // Màu nền trời xanh nhạt
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // --- 2. TẠO ĐỐI TƯỢNG TRONG GAME ---
+        // Tạo ánh sáng để nhìn thấy vật thể 3D
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(5, 10, 7.5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040)); // Ánh sáng môi trường
+
+        // Tạo nhân vật (Một khối hộp màu xanh)
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        const material = new THREE.MeshPhongMaterial({ color: 0x00ff00 }); // Chất liệu phản xạ ánh sáng
+        const playerCube = new THREE.Mesh(geometry, material);
+        scene.add(playerCube);
+
+        // Tạo mặt đất (Một mặt phẳng màu xám)
+        const floorGeometry = new THREE.PlaneGeometry(20, 20);
+        const floorMaterial = new THREE.MeshPhongMaterial({ color: 0x999999, side: THREE.DoubleSide });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = Math.PI / 2; // Xoay ngang mặt phẳng
+        floor.position.y = -0.5; // Đặt thấp xuống một chút
+        scene.add(floor);
+
+        // Đặt vị trí camera lui lại để nhìn thấy cảnh
+        camera.position.z = 5;
+        camera.position.y = 2;
+        camera.lookAt(0,0,0);
+
+        // --- 3. CƠ CHẾ GAME (Vật lý & Điều khiển) ---
+        let velocityY = 0;      // Vận tốc theo trục Y (lên/xuống)
+        const gravity = -0.02;  // Trọng lực kéo xuống
+        const jumpForce = 0.3;  // Lực nhảy
+        let isJumping = false;  // Kiểm tra xem có đang nhảy không
+
+        // Lắng nghe sự kiện nhấn phím Space
+        document.addEventListener('keydown', (event) => {
+            if (event.code === 'Space' && !isJumping) {
+                velocityY = jumpForce;
+                isJumping = true;
+                console.log("Nhảy!");
+            }
+        });
+
+        // Xử lý khi thay đổi kích thước cửa sổ trình duyệt
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- 4. VÒNG LẶP GAME (Game Loop) ---
+        // Hàm này chạy liên tục khoảng 60 lần mỗi giây để cập nhật hình ảnh
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // --- Xử lý vật lý ---
+            velocityY += gravity; // Áp dụng trọng lực
+            playerCube.position.y += velocityY; // Cập nhật vị trí theo vận tốc
+
+            // --- Xử lý va chạm với mặt đất ---
+            // Nếu khối hộp rơi xuống dưới mặt đất (vị trí y < 0)
+            if (playerCube.position.y <= 0) {
+                playerCube.position.y = 0; // Đặt lại vị trí trên mặt đất
+                velocityY = 0;             // Dừng rơi
+                isJumping = false;         // Cho phép nhảy tiếp
+            }
+
+            // Xoay nhẹ khối hộp để trông sinh động hơn
+            playerCube.rotation.x += 0.01;
+            playerCube.rotation.y += 0.01;
+
+            // Vẽ cảnh
+            renderer.render(scene, camera);
+        }
+
+        // Bắt đầu vòng lặp game
+        animate();
+
+    </script>
+</body>
+</html>
